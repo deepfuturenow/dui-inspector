@@ -1,0 +1,27 @@
+{
+  "name": "@dui/inspector",
+  "version": "0.0.22",
+  "exports": {
+    ".": "./src/index.ts",
+    "./api": "./src/api.ts"
+  },
+  "imports": {
+    "lit": "npm:lit@^3.3.2"
+  },
+  "compilerOptions": {
+    "lib": [
+      "deno.ns",
+      "DOM",
+      "DOM.Iterable",
+      "DOM.AsyncIterable",
+      "ESNext"
+    ]
+  },
+  "nodeModulesDir": "auto",
+  "tasks": {
+    "check": "deno check src/index.ts src/api.ts",
+    "build": "deno run --allow-all scripts/build.ts",
+    "publish:dry": "deno run --allow-all scripts/publish.ts",
+    "publish:live": "deno run --allow-all scripts/publish.ts --publish"
+  }
+}
