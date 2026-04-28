@@ -16,6 +16,40 @@ import type {
 import { analyzeStyleLayers } from "./style-layers.ts";
 import { stableSelector, readablePath } from "./selector.ts";
 
+/**
+ * Registry of tag names captured by intercepting customElements.define().
+ * Populated by installDefineInterceptor() — called once at inspector init.
+ */
+const registeredTags = new Set<string>();
+let interceptorInstalled = false;
+
+/**
+ * Monkey-patches customElements.define() to record every tag registration.
+ * Must be called early (before component imports) to capture all tags.
+ * Safe to call multiple times — only installs once.
+ */
+export function installDefineInterceptor(): void {
+  if (interceptorInstalled) return;
+  interceptorInstalled = true;
+
+  const originalDefine = customElements.define.bind(customElements);
+  customElements.define = function (
+    name: string,
+    constructor: CustomElementConstructor,
+    options?: ElementDefinitionOptions,
+  ) {
+    registeredTags.add(name.toLowerCase());
+    return originalDefine(name, constructor, options);
+  };
+
+  // Also capture any tags that were registered *before* the interceptor.
+  // Walk existing DOM to find rendered dui-* elements (fallback).
+  const existing = discoverComponents("dui-");
+  for (const el of existing) {
+    registeredTags.add(el.tagName.toLowerCase());
+  }
+}
+
 /** Recursively find all elements matching a prefix, traversing into shadow roots. */
 export function discoverComponents(prefix = "dui-"): HTMLElement[] {
   const results: HTMLElement[] = [];
@@ -248,16 +282,26 @@ export function inspectElement(el: HTMLElement): ComponentInspection {
 
 /**
  * Build a catalog of all registered custom elements matching a prefix.
- * Discovers tags from DOM instances — no hardcoded tag list.
+ * Discovers tags from three sources:
+ *   1. DOM instances (components currently rendered on the page)
+ *   2. Intercepted customElements.define() calls (components registered at any time)
+ *   3. Direct customElements.get() check for all known tags
  */
 export function buildCatalog(prefix = "dui-"): CatalogEntry[] {
   const catalog: CatalogEntry[] = [];
 
-  // Discover tags dynamically from DOM instances
+  // Source 1: DOM instances
   const knownTags = new Set<string>();
   const instances = discoverComponents(prefix);
   for (const el of instances) {
     knownTags.add(el.tagName.toLowerCase());
+  }
+
+  // Source 2: Intercepted registrations
+  for (const tag of registeredTags) {
+    if (tag.startsWith(prefix)) {
+      knownTags.add(tag);
+    }
   }
 
   for (const tagName of [...knownTags].sort()) {

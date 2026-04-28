@@ -17,6 +17,7 @@ import {
   inspectElement,
   discoverComponents,
   buildCatalog,
+  installDefineInterceptor,
 } from "./lib/introspect.ts";
 import { deepQuerySelector } from "./lib/deep-query.ts";
 import {
@@ -31,6 +32,9 @@ import {
 import { changelog } from "./lib/changelog.ts";
 import { exportChangeset, setSourceMap } from "./lib/source-map.ts";
 import type { SourceMapConfig, ChangelogEntry } from "./lib/types.ts";
+
+// --- Install interceptor early to capture all future customElements.define() calls ---
+installDefineInterceptor();
 
 // --- Read API ---
 
@@ -89,6 +93,7 @@ export {
   inspectElement,
   discoverComponents,
   buildCatalog,
+  installDefineInterceptor,
   deepQuerySelector,
   setProp,
   setToken,
